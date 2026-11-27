@@ -32,10 +32,10 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lantern-deep
 .keys b{color:var(--lantern)}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
 #hud.hidden{display:none}
-#joy{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:rgba(244,233,208,.1);border:2px solid rgba(244,233,208,.35);pointer-events:auto;touch-action:none}
+#joy{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:rgba(244,233,208,.1);border:2px solid rgba(244,233,208,.35);pointer-events:auto;touch-action:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--lantern);box-shadow:0 4px 0 var(--lantern-deep);opacity:.9}
 #joyLabel{position:absolute;left:0;right:0;bottom:-22px;text-align:center;font-size:11px;color:var(--dust)}
-#actions{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;pointer-events:auto}
+#actions{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;pointer-events:auto}
 #actions button{width:84px;height:54px;border-radius:14px;border:2px solid rgba(244,233,208,.35);background:rgba(20,22,40,.85);color:var(--paper);font:700 13px var(--text);line-height:1.15;padding:4px}
 #actions button.principal{background:var(--rouge);border-color:#e05a5f}
 #actions button:active{filter:brightness(1.3)}
@@ -56,7 +56,7 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lantern-deep
 <div id="title" class="overlay">
   <div class="kicker">The Last Deal présente</div>
   <h1>Le Sabreur</h1>
-  <p>Démo à jouer en paysage. Joystick pour marcher et courir, un doigt pour tourner autour du Sabreur, pincer pour zoomer, boutons pour ses coups, sa roulade et sa mort.</p>
+  <p>Démo à jouer en paysage. Joystick à droite pour marcher et courir, boutons à gauche pour ses coups, sa roulade et sa mort, un doigt pour tourner autour du Sabreur, pincer pour zoomer.</p>
   <div class="choix" id="choixPerso">
     <button data-perso="vif-argent" class="actif">Vif-Argent</button>
     <button data-perso="fils-de-fer">Fils-de-Fer</button>
@@ -71,7 +71,7 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lantern-deep
   <div class="credits">Personnages : Quaternius Universal Base Characters et Modular Outfits (CC0) · Sabre : KayKit Fantasy Weapons Bits (CC0) · Animations : Quaternius Universal Animation Library 1 et 2 (CC0) · Three.js 0.187 (MIT)</div>
 </div>
 
-<div id="tourner" class="overlay hidden" style="z-index:30"><div class="kicker">The Last Deal</div><p style="font-size:20px;font-weight:700">Tourne ton téléphone en paysage</p><p>La démo du Sabreur se joue à l'horizontale, joystick à gauche, boutons à droite.</p></div>
+<div id="tourner" class="overlay hidden" style="z-index:30"><div class="kicker">The Last Deal</div><p style="font-size:20px;font-weight:700">Tourne ton téléphone en paysage</p><p>La démo du Sabreur se joue à l'horizontale, boutons à gauche, joystick à droite.</p></div>
 <div id="hud" class="hidden">
   <div id="haut">
     <div id="stats">…</div>
@@ -90,8 +90,9 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lantern-deep
     <button data-clip="Hit_Chest">touché</button>
     <button data-clip="Death01">mort</button>
   </div>
-  <div id="aide">1 doigt : tourner · 2 doigts : zoom · joystick : marcher et courir</div>
+  <div id="aide">boutons à gauche · joystick à droite · 1 doigt : tourner · 2 doigts : zoom</div>
   <div id="chargement" class="hidden">chargement…</div>
+  <div id="erreur" class="hidden" style="position:absolute;left:10px;right:10px;top:70px;background:#B3262B;color:#fff;padding:8px 12px;border-radius:10px;font-size:12px;pointer-events:auto;white-space:pre-wrap"></div>
 </div>
 
 <script type="importmap">
@@ -100,8 +101,16 @@ button.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lantern-deep
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
 } }
 </script>
+<script>
+// toute erreur s affiche à l écran (utile sur téléphone, où il n y a pas de console)
+function montrerErreur(msg) { const e = document.getElementById('erreur'); if (!e) return; e.classList.remove('hidden'); e.textContent = 'Erreur : ' + msg; }
+addEventListener('error', ev => montrerErreur(ev.message || String(ev.error)));
+addEventListener('unhandledrejection', ev => montrerErreur(ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason)));
+setTimeout(() => { if (!window.__demoPrete) montrerErreur('le moteur 3D (Three.js) ne s est pas chargé depuis internet, ou ce navigateur ne gère pas les modules ES / les import maps. Navigateur : ' + navigator.userAgent); }, 12000);
+</script>
 <script type="module">
 import * as THREE from 'three';
+window.__demoPrete = true;
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -167,7 +176,8 @@ function charger() {
     jouer('Sword_Idle');
     document.getElementById('chargement').classList.add('hidden');
     recentrer(); ok();
-  }, undefined, e => { document.getElementById('chargement').textContent = 'échec du chargement : ' + f; ko(e); }));
+  }, xhr => { if (xhr.total) document.getElementById('chargement').textContent = 'chargement… ' + Math.round(100 * xhr.loaded / xhr.total) + ' %'; },
+     e => { montrerErreur('chargement du personnage impossible (' + f + ') : ' + (e && e.message ? e.message : e)); ko(e); }));
 }
 
 function jouer(nom, fondu = 0.12) {
@@ -188,8 +198,16 @@ function action(nom) {
   etat.verrou = a.getClip().duration;
   if (nom === 'Death01') etat.mort = true;
 }
+let derniereAction = 0;
+function declencher(b, e) {
+  e.preventDefault(); e.stopPropagation();
+  const t = performance.now(); if (t - derniereAction < 150) return; derniereAction = t;
+  action(b.dataset.clip);
+}
 document.querySelectorAll('#actions button').forEach(b => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); action(b.dataset.clip); });
+  b.addEventListener('pointerdown', e => declencher(b, e));
+  b.addEventListener('touchstart', e => declencher(b, e), { passive: false });
+  b.addEventListener('click', e => declencher(b, e));
 });
 
 // ---------- joystick
@@ -201,6 +219,11 @@ joy.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation
 joy.addEventListener('pointermove', e => { if (stick.actif && e.pointerId === stick.id) bougerStick(e); });
 const lacherStick = e => { if (e.pointerId === stick.id) { stick.actif = false; stick.id = null; stick.x = stick.y = 0; majKnob(); } };
 joy.addEventListener('pointerup', lacherStick); joy.addEventListener('pointercancel', lacherStick);
+if (!('PointerEvent' in window)) {
+  joy.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; stick.actif = true; stick.id = t.identifier; bougerStick(t); }, { passive: false });
+  joy.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === stick.id) bougerStick(t); }, { passive: false });
+  joy.addEventListener('touchend', e => { for (const t of e.changedTouches) lacherStick({ pointerId: t.identifier }); });
+}
 function bougerStick(e) {
   const r = joy.getBoundingClientRect(); rayonJoy = r.width / 2 - 20;
   let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
@@ -237,8 +260,8 @@ function boucle() {
   }
   const force = Math.min(1, Math.hypot(ix, iy));
   if (etat.verrou > 0) etat.verrou -= dt;
-  if (etat.modele && !etat.mort) {
-    if (etat.verrou <= 0) {
+  if (etat.modele) {
+    if (etat.verrou <= 0 && !etat.mort) {
       if (force > 0.08) {
         const clip = force > 0.72 ? 'Sprint_Loop' : 'Jog_Fwd_Loop';
         jouer(clip);
