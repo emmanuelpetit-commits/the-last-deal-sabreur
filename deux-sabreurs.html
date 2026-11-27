@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sabreurs The House, démo animée</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%231F3A5F%27/%3E%3Crect x=%273%27 y=%2710%27 width=%2710%27 height=%272%27 fill=%27%23B3262B%27/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #2b2d33; color: #eee; font-family: -apple-system, Helvetica, Arial, sans-serif; overflow: hidden; }
+  #scene { position: absolute; inset: 0; }
+  #ui { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px; background: rgba(20,22,28,.85); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  button { font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 8px; border: 1px solid #666; background: #3a3d46; color: #fff; cursor: pointer; }
+  button.actif { background: #c9a24b; color: #221703; border-color: #c9a24b; }
+  button.sequence { background: #1f3a5f; border-color: #7fa6c9; }
+  #stats { position: absolute; top: 10px; left: 10px; padding: 10px 12px; background: rgba(20,22,28,.85); border-radius: 10px; font-size: 13px; line-height: 1.5; white-space: pre; }
+  #titre { position: absolute; top: 10px; right: 10px; padding: 8px 12px; background: rgba(20,22,28,.85); border-radius: 10px; font-size: 13px; text-align: right; }
+  .sep { width: 100%; height: 0; }
+  label { font-size: 13px; margin-left: 8px; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="stats">chargement…</div>
+<div id="titre"><b>The Last Deal</b> · Sabreur Vif-Argent et Sabreur Fils-de-Fer<br><small>tourner : glisser · zoom : molette ou pincer</small></div>
+<div id="ui">
+  <span style="font-size:13px">Clips :</span>
+  <span id="boutons"></span>
+  <div class="sep"></div>
+  <button class="sequence" id="btnSequence">Enchaînement : attente, coup droit, coup gauche, roulade, attente</button>
+  <label><input type="checkbox" id="chkVersion"> version jeu (réduite : 5 000 triangles, textures 512)</label>
+  <label><input type="checkbox" id="chkBoucle" checked> boucle</label>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const PERSOS = [
+  { nom: 'Vif-Argent', x: -0.6, source: 'sabreur_vif-argent_anime.glb', reduit: 'sabreur_vif-argent_anime_reduit.glb' },
+  { nom: 'Fils-de-Fer', x: 0.6, source: 'sabreur_fils-de-fer_anime.glb', reduit: 'sabreur_fils-de-fer_anime_reduit.glb' },
+];
+const KIT = ['Sword_Idle', 'Sword_Attack', 'Sword_Attack_L', 'Sword_Regular_A', 'Sword_Regular_B', 'Sword_Regular_C', 'Sword_Regular_Combo', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Roll', 'Hit_Chest', 'Death01'];
+const SEQUENCE = ['Sword_Idle', 'Sword_Attack', 'Sword_Attack_L', 'Roll', 'Sword_Idle'];
+const UNE_FOIS = new Set(['Sword_Attack', 'Sword_Attack_L', 'Sword_Regular_A', 'Sword_Regular_B', 'Sword_Regular_C', 'Sword_Regular_Combo', 'Roll', 'Hit_Chest', 'Death01']);
+
+const conteneur = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+conteneur.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x3a3d46);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.05, 50);
+camera.position.set(2.2, 1.6, 3.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.95, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.52;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444455, 1.6));
+const soleil = new THREE.DirectionalLight(0xffffff, 2.2); soleil.position.set(2, 4, 3); scene.add(soleil);
+const sol = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.MeshStandardMaterial({ color: 0x4a4d57, roughness: 1 }));
+sol.rotation.x = -Math.PI / 2; scene.add(sol);
+scene.add(new THREE.GridHelper(4.4, 22, 0x666a76, 0x565a66));
+
+const loader = new GLTFLoader();
+const etat = { version: 'source', modeles: [], mixers: [], clipActif: 'Sword_Idle', sequence: null };
+
+function charger(version) {
+  etat.modeles.forEach(m => scene.remove(m.scene)); etat.modeles = []; etat.mixers = [];
+  document.getElementById('stats').textContent = 'chargement…';
+  return Promise.all(PERSOS.map(p => new Promise((ok, ko) => loader.load(p[version], g => {
+    g.scene.position.x = p.x;
+    scene.add(g.scene);
+    const mixer = new THREE.AnimationMixer(g.scene);
+    const actions = {};
+    g.animations.forEach(c => { actions[c.name.split('.')[0]] = mixer.clipAction(c); });
+    etat.modeles.push({ scene: g.scene, actions, nom: p.nom, animations: g.animations });
+    etat.mixers.push(mixer);
+    ok();
+  }, undefined, ko)))).then(() => { jouer(etat.clipActif); majStats(); });
+}
+
+function jouer(nom, enchainer) {
+  etat.sequence = enchainer || null;
+  etat.clipActif = nom;
+  for (const m of etat.modeles) {
+    Object.values(m.actions).forEach(a => a.fadeOut(0.15));
+    const a = m.actions[nom]; if (!a) continue;
+    a.reset().setLoop(UNE_FOIS.has(nom) && !document.getElementById('chkBoucle').checked ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+    if (enchainer) a.setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = true; a.fadeIn(0.15).play();
+  }
+  document.querySelectorAll('#boutons button').forEach(b => b.classList.toggle('actif', b.dataset.clip === nom));
+}
+
+function lancerSequence() {
+  let i = 0;
+  const suivant = () => {
+    if (i >= SEQUENCE.length) { jouer('Sword_Idle'); return; }
+    const nom = SEQUENCE[i++];
+    jouer(nom, true);
+    const clip = etat.modeles[0] && etat.modeles[0].actions[nom];
+    const duree = clip ? clip.getClip().duration : 1;
+    etat.sequence = setTimeout(suivant, (nom === 'Sword_Idle' ? 1.2 : duree) * 1000);
+  };
+  if (etat.sequence) clearTimeout(etat.sequence);
+  suivant();
+}
+
+function majStats() {
+  let tris = 0, mats = new Set(), meshes = 0;
+  for (const m of etat.modeles) m.scene.traverse(o => {
+    if (o.isMesh) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => mats.add(x.uuid)); }
+  });
+  const info = renderer.info.render;
+  document.getElementById('stats').textContent =
+    `version : ${etat.version === 'source' ? 'source (détaillée)' : 'jeu (réduite)'}\n` +
+    `triangles (2 personnages, sabres compris) : ${Math.round(tris)}\n` +
+    `matériaux : ${mats.size}   maillages : ${meshes}\n` +
+    `appels de dessin : ${info.calls}   clips : ${etat.modeles[0] ? etat.modeles[0].animations.length : 0}\n` +
+    `clip : ${etat.clipActif}`;
+}
+
+const boutons = document.getElementById('boutons');
+for (const c of KIT) { const b = document.createElement('button'); b.textContent = c; b.dataset.clip = c; b.onclick = () => jouer(c); boutons.appendChild(b); }
+document.getElementById('btnSequence').onclick = lancerSequence;
+document.getElementById('chkVersion').onchange = e => { etat.version = e.target.checked ? 'reduit' : 'source'; charger(etat.version); };
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const horloge = new THREE.Clock(); let n = 0;
+function boucle() { requestAnimationFrame(boucle); const dt = horloge.getDelta(); etat.mixers.forEach(m => m.update(dt)); controls.update(); renderer.render(scene, camera); if (++n % 30 === 0) majStats(); }
+charger('source'); boucle();
+</script>
+</body>
+</html>

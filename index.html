@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="screen-orientation" content="landscape">
+<meta name="theme-color" content="#0d1126">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>The Last Deal, Sabreur</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%231F3A5F%27/%3E%3Crect x=%273%27 y=%2710%27 width=%2710%27 height=%272%27 fill=%27%23B3262B%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@400;700;800&family=Holtwood+One+SC&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0d1126;--night-2:#141a36;--night-3:#1d2449;--lantern:#f4bf47;--lantern-deep:#a8730f;--paper:#f4e9d0;--dust:#b9ab8e;--house:#5b86e6;--rouge:#B3262B;
+  --display:"Holtwood One SC",Georgia,serif;--text:"Bitter",Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--night);color:var(--paper);font-family:var(--text);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#gl{position:fixed;inset:0;display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 18px;gap:14px;background:radial-gradient(900px 500px at 50% 0%,rgba(244,191,71,.16),rgba(13,17,38,0) 70%),var(--night);z-index:20}
+.overlay.hidden,.hidden{display:none!important}
+.kicker{font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--lantern);font-size:clamp(12px,3vw,15px)}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,9vw,64px);line-height:1;margin:0;color:var(--lantern);text-shadow:0 3px 0 #7a520a}
+.overlay p{margin:0;max-width:520px;font-size:clamp(14px,3.6vw,17px);line-height:1.45}
+.choix{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.choix button{font:700 15px var(--text);padding:10px 16px;border-radius:999px;border:2px solid var(--house);background:transparent;color:var(--paper)}
+.choix button.actif{background:var(--house);color:#0b0e1c}
+button.go{width:92px;height:92px;border-radius:50%;border:0;background:var(--lantern);color:#221703;font:800 26px var(--text);box-shadow:0 5px 0 var(--lantern-deep);cursor:pointer}
+button.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lantern-deep)}
+.credits{font-size:11px;color:var(--dust);max-width:560px;line-height:1.4}
+.keys{display:grid;grid-template-columns:auto auto;gap:4px 14px;text-align:left;font-size:13px;background:rgba(244,233,208,.1);padding:10px 16px;border-radius:14px}
+.keys b{color:var(--lantern)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+#hud.hidden{display:none}
+#joy{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:rgba(244,233,208,.1);border:2px solid rgba(244,233,208,.35);pointer-events:auto;touch-action:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--lantern);box-shadow:0 4px 0 var(--lantern-deep);opacity:.9}
+#joyLabel{position:absolute;left:0;right:0;bottom:-22px;text-align:center;font-size:11px;color:var(--dust)}
+#actions{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;pointer-events:auto}
+#actions button{width:84px;height:54px;border-radius:14px;border:2px solid rgba(244,233,208,.35);background:rgba(20,22,40,.85);color:var(--paper);font:700 13px var(--text);line-height:1.15;padding:4px}
+#actions button.principal{background:var(--rouge);border-color:#e05a5f}
+#actions button:active{filter:brightness(1.3)}
+#haut{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:auto}
+#stats{font-size:11px;line-height:1.35;background:rgba(20,22,40,.75);padding:8px 10px;border-radius:10px;white-space:pre;color:var(--dust)}
+#haut .boutons{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#haut button{font:700 12px var(--text);padding:7px 10px;border-radius:999px;border:1px solid rgba(244,233,208,.4);background:rgba(20,22,40,.8);color:var(--paper)}
+#haut button.actif{background:var(--house);color:#0b0e1c;border-color:var(--house)}
+#aide{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));font-size:11px;color:var(--dust);text-align:center;background:rgba(20,22,40,.6);padding:4px 10px;border-radius:999px}
+#chargement{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:700;background:rgba(20,22,40,.8);padding:10px 16px;border-radius:12px}
+@media (max-height:420px){#actions button{width:74px;height:46px;font-size:12px}#joy{width:110px;height:110px}#joyKnob{width:52px;height:52px;margin:-26px 0 0 -26px}#stats{font-size:10px;padding:5px 8px}#haut button{font-size:11px;padding:5px 8px}#aide{display:none}
+  #title{gap:8px;padding:10px 14px}#title h1{font-size:30px}#title .keys{font-size:11px;gap:2px 10px;padding:6px 12px}#title p{font-size:13px}#title .credits{font-size:9px}#title button.go{width:64px;height:64px;font-size:20px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="title" class="overlay">
+  <div class="kicker">The Last Deal présente</div>
+  <h1>Le Sabreur</h1>
+  <p>Démo à jouer en paysage. Joystick pour marcher et courir, un doigt pour tourner autour du Sabreur, pincer pour zoomer, boutons pour ses coups, sa roulade et sa mort.</p>
+  <div class="choix" id="choixPerso">
+    <button data-perso="vif-argent" class="actif">Vif-Argent</button>
+    <button data-perso="fils-de-fer">Fils-de-Fer</button>
+  </div>
+  <div class="choix" id="choixVersion">
+    <button data-version="reduit" class="actif">version jeu (5 000 triangles)</button>
+    <button data-version="source">version source (20 000 triangles)</button>
+  </div>
+  <div class="keys"><b>Joystick / flèches</b><span>marcher, courir</span><b>1 doigt / souris</b><span>tourner la caméra à 360°</span><b>Pincer / molette</b><span>zoomer, dézoomer (×8)</span><b>Boutons / touches</b><span>coup droit (E), coup gauche (A), enchaînement (R), roulade (espace), touché (H), mort (M)</span></div>
+  <button class="go" id="btnGo">GO</button>
+  <p style="font-size:13px"><a href="deux-sabreurs.html" style="color:var(--lantern)">Voir les deux Sabreurs côte à côte avec tous les clips</a></p>
+  <div class="credits">Personnages : Quaternius Universal Base Characters et Modular Outfits (CC0) · Sabre : KayKit Fantasy Weapons Bits (CC0) · Animations : Quaternius Universal Animation Library 1 et 2 (CC0) · Three.js 0.187 (MIT)</div>
+</div>
+
+<div id="tourner" class="overlay hidden" style="z-index:30"><div class="kicker">The Last Deal</div><p style="font-size:20px;font-weight:700">Tourne ton téléphone en paysage</p><p>La démo du Sabreur se joue à l'horizontale, joystick à gauche, boutons à droite.</p></div>
+<div id="hud" class="hidden">
+  <div id="haut">
+    <div id="stats">…</div>
+    <div class="boutons">
+      <button id="btnPerso">Fils-de-Fer</button>
+      <button id="btnVersion">version source</button>
+      <button id="btnRecentrer">recentrer</button>
+    </div>
+  </div>
+  <div id="joy"><div id="joyKnob"></div><div id="joyLabel">marcher · courir</div></div>
+  <div id="actions">
+    <button class="principal" data-clip="Sword_Attack">coup<br>droit</button>
+    <button class="principal" data-clip="Sword_Attack_L">coup<br>gauche</button>
+    <button data-clip="Sword_Regular_Combo">enchaînement</button>
+    <button data-clip="Roll">roulade</button>
+    <button data-clip="Hit_Chest">touché</button>
+    <button data-clip="Death01">mort</button>
+  </div>
+  <div id="aide">1 doigt : tourner · 2 doigts : zoom · joystick : marcher et courir</div>
+  <div id="chargement" class="hidden">chargement…</div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const FICHIERS = {
+  'vif-argent': { source: 'sabreur_vif-argent_anime.glb', reduit: 'sabreur_vif-argent_anime_reduit.glb', nom: 'Vif-Argent' },
+  'fils-de-fer': { source: 'sabreur_fils-de-fer_anime.glb', reduit: 'sabreur_fils-de-fer_anime_reduit.glb', nom: 'Fils-de-Fer' },
+};
+const UNE_FOIS = { Sword_Attack: 1, Sword_Attack_L: 1, Sword_Regular_Combo: 1, Roll: 1, Hit_Chest: 1, Death01: 1 };
+const VITESSE = { Jog_Fwd_Loop: 2.6, Sprint_Loop: 5.2 };   // m/s
+const ZOOM_MIN = 1.1, ZOOM_MAX = ZOOM_MIN * 8;
+
+const etat = { perso: 'vif-argent', version: 'reduit', modele: null, mixer: null, actions: {}, clipActif: null, verrou: 0, mort: false, tris: 0, mats: 0 };
+
+// ---------- scène
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d2449);
+scene.fog = new THREE.Fog(0x1d2449, 18, 40);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 80);
+camera.position.set(2.4, 1.9, 3.2);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.minDistance = ZOOM_MIN; controls.maxDistance = ZOOM_MAX;
+controls.maxPolarAngle = Math.PI * 0.49; controls.minPolarAngle = 0.15;
+controls.enablePan = false; controls.rotateSpeed = 0.7; controls.zoomSpeed = 1.2;
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+scene.add(new THREE.HemisphereLight(0xfff2dc, 0x2a2f44, 1.5));
+const soleil = new THREE.DirectionalLight(0xffffff, 2.0); soleil.position.set(3, 6, 2); scene.add(soleil);
+const sol = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x8a6a46, roughness: 1 }));
+sol.rotation.x = -Math.PI / 2; scene.add(sol);
+const grille = new THREE.GridHelper(60, 60, 0x6b5438, 0x7a6248); grille.position.y = 0.002; scene.add(grille);
+// quelques repères pour sentir le déplacement
+const matBorne = new THREE.MeshStandardMaterial({ color: 0x1f3a5f, roughness: .9 });
+for (let i = 0; i < 14; i++) {
+  const a = i / 14 * Math.PI * 2, r = 6 + (i % 3) * 3;
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 1.2 + (i % 4) * 0.3, 8), matBorne);
+  b.position.set(Math.cos(a) * r, b.geometry.parameters.height / 2, Math.sin(a) * r); scene.add(b);
+}
+const pivot = new THREE.Group(); scene.add(pivot);   // le personnage est dedans : la position du groupe = position du héros
+
+function redimensionner() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', redimensionner); redimensionner();
+
+// ---------- chargement
+const loader = new GLTFLoader();
+function charger() {
+  document.getElementById('chargement').classList.remove('hidden');
+  if (etat.modele) { pivot.remove(etat.modele); etat.modele = null; etat.mixer = null; etat.actions = {}; }
+  const f = FICHIERS[etat.perso][etat.version];
+  return new Promise((ok, ko) => loader.load(f, g => {
+    etat.modele = g.scene; pivot.add(g.scene);
+    etat.mixer = new THREE.AnimationMixer(g.scene);
+    g.animations.forEach(c => { etat.actions[c.name.split('.')[0]] = etat.mixer.clipAction(c); });
+    let tris = 0; const mats = new Set();
+    g.scene.traverse(o => { if (o.isMesh) { const ge = o.geometry; tris += (ge.index ? ge.index.count : ge.attributes.position.count) / 3; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m.uuid)); } });
+    etat.tris = Math.round(tris); etat.mats = mats.size; etat.mort = false; etat.verrou = 0; etat.clipActif = null;
+    jouer('Sword_Idle');
+    document.getElementById('chargement').classList.add('hidden');
+    recentrer(); ok();
+  }, undefined, e => { document.getElementById('chargement').textContent = 'échec du chargement : ' + f; ko(e); }));
+}
+
+function jouer(nom, fondu = 0.12) {
+  const a = etat.actions[nom]; if (!a || etat.clipActif === nom) return;
+  const prec = etat.actions[etat.clipActif];
+  if (prec) prec.fadeOut(fondu);
+  a.reset().setEffectiveWeight(1);
+  if (UNE_FOIS[nom]) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+  else a.setLoop(THREE.LoopRepeat, Infinity);
+  a.fadeIn(fondu).play();
+  etat.clipActif = nom;
+}
+
+function action(nom) {
+  if (etat.mort && nom !== 'Death01') return;
+  const a = etat.actions[nom]; if (!a) return;
+  etat.clipActif = null; jouer(nom, 0.08);
+  etat.verrou = a.getClip().duration;
+  if (nom === 'Death01') etat.mort = true;
+}
+document.querySelectorAll('#actions button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); action(b.dataset.clip); });
+});
+
+// ---------- joystick
+const joy = document.getElementById('joy'), knob = document.getElementById('joyKnob');
+const stick = { actif: false, id: null, x: 0, y: 0 };
+let rayonJoy = 75;
+function majKnob() { knob.style.transform = `translate(${stick.x * rayonJoy}px, ${stick.y * rayonJoy}px)`; }
+joy.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); stick.actif = true; stick.id = e.pointerId; joy.setPointerCapture(e.pointerId); bougerStick(e); });
+joy.addEventListener('pointermove', e => { if (stick.actif && e.pointerId === stick.id) bougerStick(e); });
+const lacherStick = e => { if (e.pointerId === stick.id) { stick.actif = false; stick.id = null; stick.x = stick.y = 0; majKnob(); } };
+joy.addEventListener('pointerup', lacherStick); joy.addEventListener('pointercancel', lacherStick);
+function bougerStick(e) {
+  const r = joy.getBoundingClientRect(); rayonJoy = r.width / 2 - 20;
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const l = Math.hypot(dx, dy); const m = Math.min(l, rayonJoy);
+  stick.x = l ? dx / l * m / rayonJoy : 0; stick.y = l ? dy / l * m / rayonJoy : 0;
+  majKnob();
+}
+// clavier (ordinateur)
+const touches = {};
+addEventListener('keydown', e => {
+  touches[e.key.toLowerCase()] = true;
+  const k = e.key.toLowerCase();
+  if (k === 'e') action('Sword_Attack'); if (k === 'a') action('Sword_Attack_L'); if (k === 'r') action('Sword_Regular_Combo');
+  if (k === ' ') { e.preventDefault(); action('Roll'); } if (k === 'h') action('Hit_Chest'); if (k === 'm') action('Death01');
+});
+addEventListener('keyup', e => { touches[e.key.toLowerCase()] = false; });
+
+// ---------- caméra
+function recentrer() { controls.target.set(pivot.position.x, pivot.position.y + 1.0, pivot.position.z); }
+document.getElementById('btnRecentrer').addEventListener('pointerdown', e => { e.stopPropagation(); recentrer(); });
+
+// ---------- boucle
+let tPrec = performance.now(); let n = 0;
+const avant = new THREE.Vector3(), droite = new THREE.Vector3(), dep = new THREE.Vector3();
+function boucle() {
+  requestAnimationFrame(boucle);
+  const tNow = performance.now(); const dt = Math.min((tNow - tPrec) / 1000, 0.05); tPrec = tNow;
+  // entrée : joystick ou clavier
+  let ix = stick.x, iy = stick.y;
+  if (!stick.actif) {
+    ix = (touches['arrowright'] || touches['d'] ? 1 : 0) - (touches['arrowleft'] || touches['q'] ? 1 : 0);
+    iy = (touches['arrowdown'] || touches['s'] ? 1 : 0) - (touches['arrowup'] || touches['z'] || touches['w'] ? 1 : 0);
+    if (touches['shift']) { ix *= 1; iy *= 1; } else { ix *= 0.6; iy *= 0.6; }
+  }
+  const force = Math.min(1, Math.hypot(ix, iy));
+  if (etat.verrou > 0) etat.verrou -= dt;
+  if (etat.modele && !etat.mort) {
+    if (etat.verrou <= 0) {
+      if (force > 0.08) {
+        const clip = force > 0.72 ? 'Sprint_Loop' : 'Jog_Fwd_Loop';
+        jouer(clip);
+        // direction par rapport à la caméra
+        camera.getWorldDirection(avant); avant.y = 0; avant.normalize();
+        droite.crossVectors(avant, new THREE.Vector3(0, 1, 0)).normalize();
+        dep.set(0, 0, 0).addScaledVector(avant, -iy).addScaledVector(droite, ix).normalize();
+        const v = VITESSE[clip] * (clip === 'Sprint_Loop' ? 1 : Math.max(0.6, force / 0.72));
+        pivot.position.addScaledVector(dep, v * dt);
+        const dist = Math.hypot(pivot.position.x, pivot.position.z); if (dist > 28) pivot.position.multiplyScalar(28 / dist);
+        const cible = Math.atan2(dep.x, dep.z);
+        let d = cible - pivot.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
+        pivot.rotation.y += d * Math.min(1, dt * 12);
+        // la caméra suit le héros
+        controls.target.lerp(new THREE.Vector3(pivot.position.x, 1.0, pivot.position.z), Math.min(1, dt * 8));
+        const decal = camera.position.clone().sub(controls.target);
+        camera.position.copy(controls.target).add(decal);
+      } else {
+        jouer('Sword_Idle');
+      }
+    }
+    etat.mixer.update(dt);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  if (++n % 20 === 0) {
+    const d = camera.position.distanceTo(controls.target);
+    document.getElementById('stats').textContent = `${FICHIERS[etat.perso].nom} · ${etat.version === 'reduit' ? 'version jeu' : 'version source'}\ntriangles ${etat.tris} · matériaux ${etat.mats} · appels ${renderer.info.render.calls}\nzoom ×${(ZOOM_MAX / d).toFixed(1)} · clip ${etat.clipActif || ''}`;
+  }
+}
+
+// ---------- écran titre et boutons du haut
+document.querySelectorAll('#choixPerso button').forEach(b => b.onclick = () => { etat.perso = b.dataset.perso; document.querySelectorAll('#choixPerso button').forEach(x => x.classList.toggle('actif', x === b)); });
+document.querySelectorAll('#choixVersion button').forEach(b => b.onclick = () => { etat.version = b.dataset.version; document.querySelectorAll('#choixVersion button').forEach(x => x.classList.toggle('actif', x === b)); });
+function majBoutonsHaut() {
+  document.getElementById('btnPerso').textContent = etat.perso === 'vif-argent' ? 'passer au Fils-de-Fer' : 'passer au Vif-Argent';
+  document.getElementById('btnVersion').textContent = etat.version === 'reduit' ? 'version source' : 'version jeu';
+}
+document.getElementById('btnPerso').addEventListener('pointerdown', e => { e.stopPropagation(); etat.perso = etat.perso === 'vif-argent' ? 'fils-de-fer' : 'vif-argent'; majBoutonsHaut(); charger(); });
+document.getElementById('btnVersion').addEventListener('pointerdown', e => { e.stopPropagation(); etat.version = etat.version === 'reduit' ? 'source' : 'reduit'; majBoutonsHaut(); charger(); });
+document.getElementById('btnGo').onclick = () => {
+  document.getElementById('title').classList.add('hidden');
+  document.getElementById('hud').classList.remove('hidden');
+  majBoutonsHaut();
+  charger();
+  // plein écran et paysage sur téléphone, sans bloquer si le navigateur refuse
+  if (matchMedia('(pointer: coarse)').matches && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().then(() => { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
+  }
+  majOrientation();
+};
+function majOrientation() {
+  const portrait = innerHeight > innerWidth && matchMedia('(pointer: coarse)').matches;
+  document.getElementById('tourner').classList.toggle('hidden', !portrait || !document.getElementById('title').classList.contains('hidden'));
+}
+addEventListener('resize', majOrientation);
+boucle();
+</script>
+</body>
+</html>
